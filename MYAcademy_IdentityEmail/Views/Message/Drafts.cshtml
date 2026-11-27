@@ -1,0 +1,74 @@
+﻿@model List<MYAcademy_IdentityEmail.Entities.Message>
+@using System.Globalization
+@using System.Net
+@using System.Text.RegularExpressions
+@{
+    ViewData["Title"] = "Taslaklar";
+    ViewData["ActiveMenu"] = "drafts";
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+    var tr = new CultureInfo("tr-TR");
+}
+@functions {
+    static string Snippet(string? html, int max = 140)
+    {
+        if (string.IsNullOrWhiteSpace(html)) return "";
+        var t = WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " "));
+        t = Regex.Replace(t, @"\s+", " ").Trim();
+        return t.Length > max ? t[..max].TrimEnd() + "…" : t;
+    }
+}
+
+<section class="inbox">
+    <div class="panel list-panel">
+        <div class="list-head">
+            <div class="list-title">
+                <div>
+                    <h1>Taslaklar</h1>
+                    <div class="sub">@Model.Count taslak</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="msg-list">
+            @foreach (var m in Model)
+            {
+                var url = Url.Action("CreateMessage", "Message", new { draftId = m.MessageId });
+                <article class="msg-item" data-href="@url" tabindex="0" title="Taslağı düzenle">
+                    <div class="lead"></div>
+                    <span class="avatar av-peach"><i class="bi bi-pencil"></i></span>
+                    <div class="mi-sender">
+                        <span class="sender">@(string.IsNullOrWhiteSpace(m.ReceiverEmail) ? "(Alıcı yok)" : "Kime: " + m.ReceiverEmail)</span>
+                    </div>
+                    <div class="mi-main">
+                        <span class="subject">@(string.IsNullOrWhiteSpace(m.Subject) ? "(Konu yok)" : m.Subject)</span>
+                        <span class="snippet">@Snippet(m.MessageDetail)</span>
+                    </div>
+                    <span class="time">@m.SendDate.ToString("d MMM HH:mm", tr)</span>
+                    <form asp-controller="Message" asp-action="TrashOwn" method="post" class="d-inline ms-2">
+                        <input type="hidden" name="id" value="@m.MessageId" />
+                        <input type="hidden" name="back" value="drafts" />
+                        <button type="submit" class="tool-btn" title="Çöpe at"><i class="bi bi-trash3"></i></button>
+                    </form>
+                </article>
+            }
+
+            @if (!Model.Any())
+            {
+                <div class="empty-list">
+                    <div class="ic"><i class="bi bi-file-earmark-text"></i></div>
+                    <h6>Taslağınız yok</h6>
+                    <div>Yeni Mesaj'da "Taslak Kaydet" ile kaydettikleriniz burada görünür.</div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.msg-item').forEach(el => {
+            el.addEventListener('click', e => { if (!e.target.closest('form')) location.href = el.dataset.href; });
+            el.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.target.closest('form')) location.href = el.dataset.href; });
+        });
+    </script>
+}

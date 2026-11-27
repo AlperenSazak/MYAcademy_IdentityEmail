@@ -1,0 +1,105 @@
+﻿@model HeaderViewModel
+
+@functions {
+    static string TimeAgo(DateTime d)
+    {
+        var span = DateTime.Now - d;
+        if (span.TotalMinutes < 1) return "Az önce";
+        if (span.TotalMinutes < 60) return $"{(int)span.TotalMinutes} dakika önce";
+        if (span.TotalHours < 24) return $"{(int)span.TotalHours} saat önce";
+        if (span.TotalDays < 7) return $"{(int)span.TotalDays} gün önce";
+        return d.ToString("d MMM yyyy", new System.Globalization.CultureInfo("tr-TR"));
+    }
+}
+
+<header class="app-navbar">
+    <button class="nav-toggle" id="sidebarToggle" type="button" aria-label="Menüyü daralt / genişlet" title="Menüyü daralt"><i class="bi bi-list"></i></button>
+
+    <div class="global-search">
+        <i class="bi bi-search"></i>
+        <input type="search" id="globalSearch" placeholder="Mesajlarda, kişilerde ara…" autocomplete="off">
+        <span class="kbd">Ctrl K</span>
+    </div>
+
+    <div class="nav-actions">
+        <button class="icon-btn hide-xs" type="button" title="Yardım"><i class="bi bi-question-circle"></i></button>
+
+        <div class="dropdown">
+            <button class="icon-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Bildirimler">
+                <i class="bi bi-bell"></i>@if (Model.UnreadCount > 0){<span class="pip"></span>}
+            </button>
+            <div class="dropdown-menu dropdown-menu-end notif-menu">
+                <div class="d-flex justify-content-between align-items-center px-2 pt-1 pb-2">
+                    <strong style="font-size:14px">Bildirimler</strong>
+                    @if (Model.UnreadCount > 0)
+                    {
+                        <span class="tag tag-is">@Model.UnreadCount yeni</span>
+                    }
+                </div>
+                @if (Model.LatestUnread.Count == 0)
+                {
+                    <div class="px-3 pb-3" style="font-size:13px;color:var(--muted)">Yeni bildiriminiz yok.</div>
+                }
+                @foreach (var m in Model.LatestUnread)
+                {
+                    <a href="@Url.Action("Detail", "Message", new { id = m.MessageId })" style="text-decoration:none;color:inherit">
+                        <div class="notif-item">
+                            <div class="ni av-lav"><i class="bi bi-envelope"></i></div>
+                            <div>
+                                <div class="nt">@m.SenderEmail: @m.Subject</div>
+                                <div class="nd">@TimeAgo(m.SendDate)</div>
+                            </div>
+                        </div>
+                    </a>
+                }
+            </div>
+        </div>
+
+        <div class="dropdown">
+            <button class="user-chip" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <span class="avatar sm av-user" style="overflow:hidden">
+                    @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                    {
+                        <img src="@Model.ImageUrl" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit" />
+                    }
+                    else
+                    {
+                        @Model.Initials
+                    }
+                </span>
+                <span class="meta">
+                    <span class="name d-block">@Model.FullName</span>
+                    <span class="role d-block">@@@Model.UserName</span>
+                </span>
+                <i class="bi bi-chevron-down"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li class="dd-head">
+                    <span class="avatar av-user" style="overflow:hidden">
+                        @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                        {
+                            <img src="@Model.ImageUrl" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit" />
+                        }
+                        else
+                        {
+                            @Model.Initials
+                        }
+                    </span>
+                    <div style="min-width:0">
+                        <div style="font-weight:700">@Model.FullName</div>
+                        <div style="font-size:12.5px;color:var(--muted)">@Model.Email</div>
+                    </div>
+                </li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="/Profile"><i class="bi bi-person"></i> Profilim</a></li>
+                <li><a class="dropdown-item" href="/Profile/Settings"><i class="bi bi-gear"></i> Ayarlar</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                    <form asp-controller="Login" asp-action="Logout" method="post">
+                        <button type="submit" class="dropdown-item danger"><i class="bi bi-box-arrow-right"></i> Çıkış Yap</button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+    </div>
+</header>

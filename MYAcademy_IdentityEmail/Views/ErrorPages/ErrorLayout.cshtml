@@ -1,0 +1,33 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>@ViewData["Title"] · Mailora</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        body { background:#F8F9FD; font-family:system-ui,sans-serif; color:#303348; }
+        .box { max-width:460px; margin:12vh auto; background:#fff; border-radius:22px; padding:44px 32px; text-align:center;
+               box-shadow:0 24px 60px rgba(91,80,170,.16); }
+        .ic { width:76px; height:76px; border-radius:22px; background:#EAE6FA; color:#7467C7; display:inline-grid; place-items:center; font-size:34px; }
+        .code { font-size:64px; font-weight:800; color:#8B7FD6; line-height:1; margin:18px 0 6px; }
+        .btn-main { background:#8B7FD6; color:#fff; border:0; } .btn-main:hover { background:#7467C7; color:#fff; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        @RenderBody()
+
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a class="btn btn-main" asp-controller="Message" asp-action="Inbox">Gelen Kutusuna dön</a>
+        }
+        else
+        {
+            <a class="btn btn-main" asp-controller="Login" asp-action="SignIn">Giriş yap</a>
+        }
+    </div>
+</body>
+</html>

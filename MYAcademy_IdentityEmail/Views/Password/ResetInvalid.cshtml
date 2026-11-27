@@ -1,0 +1,22 @@
+﻿@{ Layout = null; }
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Geçersiz Bağlantı · Mailora</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background:#F8F9FD; font-family:system-ui,sans-serif; color:#303348; }
+        .box { max-width:420px; margin:10vh auto; background:#fff; border-radius:18px; padding:32px; text-align:center; box-shadow:0 24px 60px rgba(91,80,170,.16); }
+        .btn-main { background:#8B7FD6; color:#fff; border:0; } .btn-main:hover { background:#7467C7; color:#fff; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h4>Bağlantı geçersiz</h4>
+        <p class="text-secondary">Bu şifre sıfırlama bağlantısının süresi dolmuş ya da daha önce kullanılmış olabilir.</p>
+        <a class="btn btn-main" asp-controller="Password" asp-action="ForgotPassword">Yeni bağlantı iste</a>
+    </div>
+</body>
+</html>

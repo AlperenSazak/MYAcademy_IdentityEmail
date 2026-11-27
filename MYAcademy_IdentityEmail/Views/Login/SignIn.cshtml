@@ -1,0 +1,119 @@
+﻿@model UserLoginViewModel
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+
+@await Component.InvokeAsync("_RegisterStyleComponentPartial")
+
+<body>
+
+    <div class="auth-bg" aria-hidden="true"><span class="g1"></span><span class="g2"></span><span class="g3"></span></div>
+
+    <main class="auth-page">
+        <div class="auth-card">
+
+            @await Component.InvokeAsync("_RegisterBrandComponentPartial")
+
+            <section class="auth-form-wrap" id="formWrap">
+                <div>
+                    <div class="form-head">
+                        <h1>Giriş Yap</h1>
+                        <p>Mailora hesabınıza giriş yapın ve gelen kutunuza dönün.</p>
+                        <div class="switch-link">Hesabınız yok mu? <a asp-controller="Register" asp-action="SignUp">Kayıt Ol</a></div>
+                    </div>
+
+                    @if (TempData["Success"] != null)
+                    {
+                        <div role="status" style="background:#E3F5EE;color:#2F7D5F;border:1px solid #BFE6D5;border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:14px">@TempData["Success"]</div>
+                    }
+                    @if (TempData["Error"] != null)
+                    {
+                        <div role="alert" style="background:#fdecea;color:#b42318;border:1px solid #f5c2c0;border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:14px">@TempData["Error"]</div>
+                    }
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div role="alert" style="background:#fdecea;color:#b42318;border:1px solid #f5c2c0;border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:14px">
+                            @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                            {
+                                <div>• @err.ErrorMessage</div>
+                            }
+                        </div>
+                    }
+
+                    <form id="loginForm" method="post" asp-controller="Login" asp-action="SignIn" asp-route-returnUrl="@ViewData["ReturnUrl"]">
+                        <div class="form-grid">
+
+                            <div class="field span-2">
+                                <label for="userName">Kullanıcı Adı <span class="req">*</span></label>
+                                <div class="input-wrap">
+                                    <i class="bi bi-at lead"></i>
+                                    <input class="a-input" id="userName" asp-for="Username" type="text" placeholder="Kullanıcı adınız" autocomplete="username" maxlength="30" spellcheck="false" autocapitalize="none" required>
+                                </div>
+                            </div>
+
+                            <div class="field span-2">
+                                <label for="password">Şifre <span class="req">*</span></label>
+                                <div class="input-wrap">
+                                    <i class="bi bi-lock lead"></i>
+                                    <input class="a-input has-eye" id="password" asp-for="Password" type="password" placeholder="Şifreniz" autocomplete="current-password" required>
+                                    <button type="button" class="eye-btn" data-eye="password" aria-label="Şifreyi göster" title="Şifreyi göster"><i class="bi bi-eye"></i></button>
+                                </div>
+                                <div class="caps"><i class="bi bi-capslock"></i> Caps Lock açık</div>
+                            </div>
+
+                            <div class="span-2" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                                <label style="display:flex;align-items:center;gap:10px;font-size:13.5px;color:#4D5066;margin:0;cursor:pointer">
+                                    <input type="checkbox" class="m-check" asp-for="RememberMe"> Beni hatırla
+                                </label>
+                                <a href="/Login/ForgotPassword" style="font-size:13.5px;font-weight:700">Şifremi unuttum</a>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-primary-x" id="submitBtn">
+                            <span class="lbl">Giriş Yap</span><i class="bi bi-arrow-right"></i>
+                        </button>
+
+                        <div class="secure-note"><i class="bi bi-shield-check"></i> Bağlantınız şifrelenerek korunur.</div>
+                        <div class="form-foot">Hesabınız yok mu? <a asp-controller="Register" asp-action="SignUp">Kayıt Ol</a></div>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+            (() => {
+                document.title = 'Giriş Yap · Mailora';
+
+                const pw = document.getElementById('password');
+                const eye = document.querySelector('[data-eye]');
+                const caps = document.querySelector('.caps');
+                const btn = document.getElementById('submitBtn');
+
+                // Şifreyi göster / gizle
+                eye.addEventListener('click', () => {
+                    const show = pw.type === 'password';
+                    pw.type = show ? 'text' : 'password';
+                    eye.querySelector('i').className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+                });
+
+                // Caps Lock uyarısı
+                pw.addEventListener('keyup', e => caps.classList.toggle('show', !!(e.getModifierState && e.getModifierState('CapsLock'))));
+                pw.addEventListener('blur', () => caps.classList.remove('show'));
+
+                // Gönderirken buton kilitlensin
+                document.getElementById('loginForm').addEventListener('submit', () => {
+                    btn.disabled = true;
+                    btn.innerHTML = '<span class="spinner-sm"></span><span class="lbl">Giriş yapılıyor…</span>';
+                });
+
+                // Geri tuşuyla dönülürse buton kilitli kalmasın
+                window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+            })();
+    </script>
+</body>
+</html>

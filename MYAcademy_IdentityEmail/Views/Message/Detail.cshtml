@@ -1,0 +1,129 @@
+﻿@model MYAcademy_IdentityEmail.Entities.Message
+@using System.Globalization
+@{
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+    ViewData["Title"] = Model.Subject;
+    ViewData["ActiveMenu"] = (string)ViewBag.Menu;
+
+    var tr = new CultureInfo("tr-TR");
+    var isReceiver = (bool)ViewBag.IsReceiver;
+    var senderName = (string)ViewBag.SenderName;
+    var backUrl = Url.Action((string)ViewBag.BackAction, "Message");
+    var replyUrl = Url.Action("CreateMessage", "Message", new { replyTo = Model.MessageId });
+    var forwardUrl = Url.Action("CreateMessage", "Message", new { forwardOf = Model.MessageId });
+
+    var initials = string.Concat(senderName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => p[0])).ToUpper(tr);
+    if (initials.Length == 0) initials = "?";
+}
+
+@Html.AntiForgeryToken()
+
+<div class="msg-page">
+
+    <div class="mp-top">
+        <a class="btn-soft mp-back" href="@backUrl"><i class="bi bi-arrow-left"></i> @((string)ViewBag.BackText)</a>
+
+        @if (isReceiver)
+        {
+            <div class="mp-toolbar">
+                <button type="button" class="tool-btn" id="unreadBtn" title="Okunmadı olarak işaretle"><i class="bi bi-envelope"></i></button>
+                <span class="tb-divider"></span>
+                <button type="button" class="tool-btn" id="trashBtn" title="Çöp kutusuna taşı"><i class="bi bi-trash3"></i></button>
+            </div>
+        }
+    </div>
+
+    <div class="mp-grid">
+
+        <article class="mp-card">
+            <div class="pv-subject-row">
+                <h1 class="pv-subject">@Model.Subject</h1>
+                @if (isReceiver)
+                {
+                    <button type="button" class="star-btn @(Model.IsFavorite ? "on" : "")" id="starBtn" aria-label="Yıldızla">
+                        <i class="bi @(Model.IsFavorite ? "bi-star-fill" : "bi-star")"></i>
+                    </button>
+                }
+            </div>
+
+            <div class="pv-sender">
+                <span class="avatar lg av-lav">@initials</span>
+                <div class="who">
+                    <div class="nm">@senderName <span class="em">&lt;@Model.SenderEmail&gt;</span></div>
+                    <div class="to">Alıcı: <b>@Model.ReceiverEmail</b></div>
+                </div>
+                <div class="dt"><b>@Model.SendDate.ToString("d MMMM yyyy", tr)</b>@Model.SendDate.ToString("dddd, HH:mm", tr)</div>
+            </div>
+
+            <div class="pv-body">@Html.Raw((string)ViewBag.SafeBody)</div>
+
+            <div class="pv-actions">
+                @if (isReceiver)
+                {
+                    <a class="btn-soft primary" href="@replyUrl"><i class="bi bi-reply"></i> Yanıtla</a>
+                }
+                <a class="btn-soft" href="@forwardUrl"><i class="bi bi-forward"></i> İlet</a>
+            </div>
+        </article>
+
+        <aside class="mp-side">
+            <div class="mp-side-card">
+                <h6>Mesaj bilgileri</h6>
+                <ul class="mp-facts" style="margin-top:0;padding-top:0;border-top:0">
+                    <li><span class="k"><i class="bi bi-tag"></i> Kategori</span><span class="v">@(Model.Category?.CategoryName ?? "Belirtilmemiş")</span></li>
+                    <li><span class="k"><i class="bi bi-calendar3"></i> Tarih</span><span class="v">@Model.SendDate.ToString("d MMM yyyy", tr)</span></li>
+                    <li><span class="k"><i class="bi bi-clock"></i> Saat</span><span class="v">@Model.SendDate.ToString("HH:mm", tr)</span></li>
+                    <li><span class="k"><i class="bi bi-send"></i> Gönderen</span><span class="v">@Model.SenderEmail</span></li>
+                    <li><span class="k"><i class="bi bi-inbox"></i> Alıcı</span><span class="v">@Model.ReceiverEmail</span></li>
+                </ul>
+            </div>
+        </aside>
+
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const { showToast } = window.Mailora;
+            const id = @Model.MessageId;
+            const backUrl = '@backUrl';
+            const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+
+            function post(url, data) {
+                const body = new URLSearchParams();
+                Object.entries(data).forEach(([k, v]) => body.append(k, v));
+                body.append('__RequestVerificationToken', token);
+                return fetch(url, { method: 'POST', body }).then(r => { if (!r.ok) throw new Error(r.status); });
+            }
+
+            // Yıldızla / kaldır
+            const starBtn = document.getElementById('starBtn');
+            starBtn?.addEventListener('click', () => {
+                const on = !starBtn.classList.contains('on');
+                const paint = v => {
+                    starBtn.classList.toggle('on', v);
+                    starBtn.querySelector('i').className = 'bi ' + (v ? 'bi-star-fill' : 'bi-star');
+                };
+                paint(on);
+                post('@Url.Action("ToggleStar", "Message")', { id, starred: on })
+                    .then(() => showToast(on ? 'Mesaj yıldızlandı.' : 'Yıldız kaldırıldı.', on ? 'bi-star-fill' : 'bi-star'))
+                    .catch(() => { paint(!on); showToast('İşlem kaydedilemedi.', 'bi-exclamation-circle'); });
+            });
+
+            // Okunmadı yap ve listeye dön
+            document.getElementById('unreadBtn')?.addEventListener('click', () => {
+                post('@Url.Action("MarkAsUnread", "Message")', { ids: id })
+                    .then(() => location.href = backUrl)
+                    .catch(() => showToast('İşlem kaydedilemedi.', 'bi-exclamation-circle'));
+            });
+
+            // Çöp kutusuna taşı ve listeye dön
+            document.getElementById('trashBtn')?.addEventListener('click', () => {
+                post('@Url.Action("MoveToTrash", "Message")', { ids: id })
+                    .then(() => location.href = backUrl)
+                    .catch(() => showToast('İşlem kaydedilemedi.', 'bi-exclamation-circle'));
+            });
+        })();
+    </script>
+}

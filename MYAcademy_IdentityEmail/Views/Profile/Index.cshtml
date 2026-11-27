@@ -1,0 +1,71 @@
+﻿@model ProfileViewModel
+@{
+    ViewData["Title"] = "Profilim";
+    ViewData["ActiveMenu"] = "profile";
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+    var initials = $"{(Model.Name.Length > 0 ? Model.Name[0] : ' ')}{(Model.Surname.Length > 0 ? Model.Surname[0] : ' ')}".Trim().ToUpper();
+}
+
+<section class="inbox">
+    <div class="panel" style="padding:28px;max-width:720px">
+        <h1 class="h4 mb-1">Profilim</h1>
+        <p class="text-secondary small mb-4">@Model.Email · @@@Model.UserName</p>
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+
+        <form asp-controller="Profile" asp-action="Index" method="post" enctype="multipart/form-data" novalidate>
+
+            <div class="d-flex align-items-center gap-3 mb-4">
+                @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                {
+                    <img id="preview" src="@Model.ImageUrl" alt="Profil fotoğrafı"
+                         style="width:88px;height:88px;border-radius:50%;object-fit:cover" />
+                }
+                else
+                {
+                    <span id="initials" class="avatar av-lav" style="width:88px;height:88px;font-size:28px">@initials</span>
+                    <img id="preview" alt="Önizleme" hidden style="width:88px;height:88px;border-radius:50%;object-fit:cover" />
+                }
+                <div>
+                    <input asp-for="ImageFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control form-control-sm" id="imageInput" />
+                    <div class="form-text">JPG, PNG veya WEBP · en fazla 2 MB</div>
+                    <span asp-validation-for="ImageFile" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Name" class="form-label">Ad</label>
+                    <input asp-for="Name" class="form-control" maxlength="50" />
+                    <span asp-validation-for="Name" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Surname" class="form-label">Soyad</label>
+                    <input asp-for="Surname" class="form-control" maxlength="50" />
+                    <span asp-validation-for="Surname" class="text-danger small"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Description" class="form-label">Hakkında</label>
+                    <textarea asp-for="Description" class="form-control" rows="3" maxlength="250"></textarea>
+                    <span asp-validation-for="Description" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-send mt-4"><span class="lbl"><i class="bi bi-check2"></i> Kaydet</span></button>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        // Seçilen fotoğrafı kaydetmeden önce önizle
+        document.getElementById('imageInput').addEventListener('change', e => {
+            const f = e.target.files[0];
+            if (!f) return;
+            const img = document.getElementById('preview');
+            img.src = URL.createObjectURL(f);
+            img.hidden = false;
+            document.getElementById('initials')?.setAttribute('hidden', 'hidden');
+        });
+    </script>
+}

@@ -1,0 +1,119 @@
+﻿@model DashboardViewModel
+@using System.Globalization
+@using System.Net
+@using System.Text.RegularExpressions
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["ActiveMenu"] = "dashboard";
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+    var tr = new CultureInfo("tr-TR");
+    string[] colors = { "#8B7FD6", "#5CC09A", "#F29C74", "#E86A92", "#6CA8F0", "#E8C25A", "#9AA0B8", "#4FB7C8", "#B07FD6", "#7FC96B" };
+    var maxCount = Model.Categories.Any() ? Model.Categories.Max(c => c.Count) : 1;
+}
+@functions {
+    static string Snippet(string? html, int max = 90)
+    {
+        if (string.IsNullOrWhiteSpace(html)) return "";
+        var t = WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " "));
+        t = Regex.Replace(t, @"\s+", " ").Trim();
+        return t.Length > max ? t[..max].TrimEnd() + "…" : t;
+    }
+}
+
+<style>
+    .dash { display:grid; gap:20px; }
+    .dash-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:16px; }
+    .stat { background:#fff; border:1px solid var(--border,#ECEBF5); border-radius:18px; padding:20px; text-decoration:none; color:inherit;
+            display:flex; align-items:center; gap:14px; transition:transform .15s, box-shadow .15s; }
+    .stat:hover { transform:translateY(-2px); box-shadow:0 10px 28px rgba(91,80,170,.12); color:inherit; }
+    .stat .ico { width:46px; height:46px; border-radius:14px; display:grid; place-items:center; font-size:20px; }
+    .stat .num { font-size:26px; font-weight:800; line-height:1; }
+    .stat .lbl { font-size:13px; color:var(--muted,#85899B); margin-top:4px; }
+    .dash-grid { display:grid; grid-template-columns:1.2fr 1fr; gap:20px; }
+    @@media (max-width: 991px) { .dash-grid { grid-template-columns:1fr; } }
+    .card-box { background:#fff; border:1px solid var(--border,#ECEBF5); border-radius:18px; padding:22px; }
+    .card-box h2 { font-size:16px; font-weight:700; margin:0 0 16px; }
+    .last-item { display:flex; gap:12px; align-items:center; padding:10px 0; border-top:1px solid var(--border,#ECEBF5);
+                 text-decoration:none; color:inherit; }
+    .last-item:first-of-type { border-top:0; }
+    .last-item .t { min-width:0; flex:1; }
+    .last-item .s { font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .last-item .d { font-size:12.5px; color:var(--muted,#85899B); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .last-item .when { font-size:12px; color:var(--muted,#85899B); white-space:nowrap; }
+    .bar-row { margin-bottom:14px; }
+    .bar-row .top { display:flex; justify-content:space-between; font-size:13.5px; margin-bottom:6px; }
+    .bar-track { height:10px; background:#F1F0FA; border-radius:99px; overflow:hidden; }
+    .bar-fill { height:100%; border-radius:99px; }
+    .empty-note { color:var(--muted,#85899B); font-size:14px; padding:8px 0; }
+</style>
+
+<section class="dash">
+
+    <div>
+        <h1 class="h4 mb-1">Merhaba, @Model.FullName 👋</h1>
+        <div class="text-secondary small">Posta kutunun özeti</div>
+    </div>
+
+    <div class="dash-stats">
+        <a class="stat" asp-controller="Message" asp-action="Inbox">
+            <span class="ico" style="background:#EAE6FA;color:#7467C7"><i class="bi bi-inbox"></i></span>
+            <div><div class="num">@Model.InboxCount</div><div class="lbl">Gelen</div></div>
+        </a>
+        <a class="stat" asp-controller="Message" asp-action="Sendbox">
+            <span class="ico" style="background:#E8F2FF;color:#3C78C8"><i class="bi bi-send"></i></span>
+            <div><div class="num">@Model.SentCount</div><div class="lbl">Gönderilen</div></div>
+        </a>
+        <a class="stat" asp-controller="Message" asp-action="Inbox">
+            <span class="ico" style="background:#FBE7EE;color:#C2476B"><i class="bi bi-envelope"></i></span>
+            <div><div class="num">@Model.UnreadCount</div><div class="lbl">Okunmamış</div></div>
+        </a>
+        <a class="stat" asp-controller="Message" asp-action="Starred">
+            <span class="ico" style="background:#FDF4D9;color:#B8890F"><i class="bi bi-star"></i></span>
+            <div><div class="num">@Model.StarredCount</div><div class="lbl">Yıldızlı</div></div>
+        </a>
+        <a class="stat" asp-controller="Message" asp-action="Drafts">
+            <span class="ico" style="background:#FDEEE6;color:#D2713F"><i class="bi bi-file-earmark-text"></i></span>
+            <div><div class="num">@Model.DraftCount</div><div class="lbl">Taslak</div></div>
+        </a>
+    </div>
+
+    <div class="dash-grid">
+        <div class="card-box">
+            <h2>Son mesajlar</h2>
+            @if (!Model.LatestMessages.Any())
+            {
+                <div class="empty-note">Henüz gelen mesajın yok.</div>
+            }
+            @foreach (var m in Model.LatestMessages)
+            {
+                <a class="last-item" href="@Url.Action("Detail", "Message", new { id = m.MessageId })">
+                    <span class="avatar av-lav">@m.SenderEmail[0].ToString().ToUpper(tr)</span>
+                    <div class="t">
+                        <div class="s">@(m.IsRead ? "" : "● ")@m.Subject</div>
+                        <div class="d">@m.SenderEmail · @Snippet(m.MessageDetail)</div>
+                    </div>
+                    <span class="when">@m.SendDate.ToString("d MMM HH:mm", tr)</span>
+                </a>
+            }
+        </div>
+
+        <div class="card-box">
+            <h2>Kategori dağılımı</h2>
+            @if (!Model.Categories.Any())
+            {
+                <div class="empty-note">Gösterilecek veri yok.</div>
+            }
+            @for (var i = 0; i < Model.Categories.Count; i++)
+            {
+                var c = Model.Categories[i];
+                var width = (int)Math.Round(c.Count * 100.0 / maxCount);
+                <div class="bar-row">
+                    <div class="top"><span>@c.Name</span><span class="text-secondary">@c.Count · %@c.Percent</span></div>
+                    <div class="bar-track" role="img" aria-label="@c.Name: @c.Count mesaj">
+                        <div class="bar-fill" style="width:@width%;background:@colors[i % colors.Length]"></div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>

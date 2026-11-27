@@ -1,0 +1,82 @@
+﻿@model List<MYAcademy_IdentityEmail.Entities.Message>
+@using System.Globalization
+@using System.Net
+@using System.Text.RegularExpressions
+@{
+    ViewData["Title"] = "Yıldızlı";
+    ViewData["ActiveMenu"] = "starred";
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+    var tr = new CultureInfo("tr-TR");
+}
+@functions {
+    static string Snippet(string? html, int max = 140)
+    {
+        if (string.IsNullOrWhiteSpace(html)) return "";
+        var t = WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " "));
+        t = Regex.Replace(t, @"\s+", " ").Trim();
+        return t.Length > max ? t[..max].TrimEnd() + "…" : t;
+    }
+}
+
+@Html.AntiForgeryToken()
+
+<section class="inbox">
+    <div class="panel list-panel">
+        <div class="list-head">
+            <div class="list-title">
+                <div>
+                    <h1>Yıldızlı</h1>
+                    <div class="sub">@Model.Count mesaj</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="msg-list" id="msgList">
+            @foreach (var m in Model)
+            {
+                var url = Url.Action("Detail", "Message", new { id = m.MessageId });
+                <article class="msg-item @(m.IsRead ? "" : "unread")" data-id="@m.MessageId" data-href="@url" tabindex="0">
+                    <div class="lead">
+                        <button class="star-btn on" type="button" aria-label="Yıldızı kaldır"><i class="bi bi-star-fill"></i></button>
+                    </div>
+                    <span class="avatar av-lav">@m.SenderEmail[0].ToString().ToUpper(tr)</span>
+                    <div class="mi-sender"><span class="sender">@m.SenderEmail</span></div>
+                    <div class="mi-main">
+                        <span class="subject">@m.Subject</span>
+                        <span class="snippet">@Snippet(m.MessageDetail)</span>
+                    </div>
+                    <span class="time">@m.SendDate.ToString("d MMM HH:mm", tr)</span>
+                </article>
+            }
+
+            <div class="empty-list" id="emptyStar" @(Model.Any() ? "hidden" : null)>
+                <div class="ic"><i class="bi bi-star"></i></div>
+                <h6>Yıldızlı mesajınız yok</h6>
+                <div>Gelen Kutusu'nda yıldızladığınız mesajlar burada listelenir.</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (() => {
+            const { $, $$, showToast } = window.Mailora;
+            const token = $('input[name="__RequestVerificationToken"]').value;
+
+            $$('.msg-item').forEach(el => {
+                el.addEventListener('click', e => { if (!e.target.closest('.star-btn')) location.href = el.dataset.href; });
+                el.addEventListener('keydown', e => { if (e.key === 'Enter') location.href = el.dataset.href; });
+
+                el.querySelector('.star-btn').addEventListener('click', async () => {
+                    const body = new URLSearchParams({ id: el.dataset.id, starred: 'false', __RequestVerificationToken: token });
+                    const res = await fetch('@Url.Action("ToggleStar", "Message")', { method: 'POST', body });
+                    if (!res.ok) { showToast('İşlem başarısız oldu.', 'bi-exclamation-circle'); return; }
+                    el.remove();
+                    showToast('Yıldız kaldırıldı.', 'bi-star');
+                    if (!$('.msg-item')) $('#emptyStar').hidden = false;
+                });
+            });
+        })();
+    </script>
+}

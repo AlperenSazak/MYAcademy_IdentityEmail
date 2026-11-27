@@ -1,0 +1,131 @@
+﻿@model List<MYAcademy_IdentityEmail.Entities.Message>
+@using System.Globalization
+@using System.Net
+@using System.Text.RegularExpressions
+@{
+    ViewData["Title"] = "Gönderilenler";
+    ViewData["ActiveMenu"] = "sent";
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+
+    var messages = (Model ?? new List<MYAcademy_IdentityEmail.Entities.Message>())
+                   .OrderByDescending(m => m.SendDate)
+                   .ToList();
+}
+@functions {
+    static readonly CultureInfo Tr = new("tr-TR");
+    static readonly string[] AvatarColors = { "av-lav", "av-blue", "av-mint", "av-rose", "av-peach", "av-sun" };
+
+    static string Initials(string? s) =>
+        string.IsNullOrWhiteSpace(s) ? "?" : s.Trim()[0].ToString().ToUpper(Tr);
+
+    static string AvatarColor(string? key)
+    {
+        var h = 0;
+        foreach (var c in key ?? "") h = (h * 31 + c) & 0x7fffffff;
+        return AvatarColors[h % AvatarColors.Length];
+    }
+
+    static string Snippet(string? html, int max = 140)
+    {
+        if (string.IsNullOrWhiteSpace(html)) return "";
+        var text = WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " "));
+        text = Regex.Replace(text, @"\s+", " ").Trim();
+        return text.Length > max ? text[..max].TrimEnd() + "…" : text;
+    }
+
+    static string ShortTime(DateTime d)
+    {
+        var today = DateTime.Today;
+        if (d.Date == today) return d.ToString("HH:mm", Tr);
+        if (d.Date == today.AddDays(-1)) return "Dün";
+        if (d.Year == today.Year) return d.ToString("d MMM", Tr);
+        return d.ToString("dd.MM.yyyy", Tr);
+    }
+}
+
+<section class="inbox" id="sentbox">
+    <div class="panel list-panel">
+
+        <div class="list-head">
+            <div class="list-title">
+                <div>
+                    <h1>Gönderilenler</h1>
+                    <div class="sub">@messages.Count mesaj</div>
+                </div>
+            </div>
+            <div class="list-tools">
+                <div class="list-search" id="listSearchWrap">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="listSearch" placeholder="Alıcı, konu veya içerik ara" autocomplete="off">
+                </div>
+            </div>
+        </div>
+
+        <div class="msg-list" id="msgList">
+            @foreach (var m in messages)
+            {
+                var snippet = Snippet(m.MessageDetail);
+                var search = $"{m.ReceiverEmail} {m.Subject} {snippet}".ToLower(Tr);
+                var detailUrl = Url.Action("Detail", "Message", new { id = m.MessageId });
+
+                <article class="msg-item" data-href="@detailUrl" data-search="@search" tabindex="0" title="Mesajı aç">
+                    <div class="lead"></div>
+                    <span class="avatar @AvatarColor(m.ReceiverEmail)">@Initials(m.ReceiverEmail)</span>
+                    <div class="mi-sender">
+                        <span class="sender">Kime: @m.ReceiverEmail</span>
+                    </div>
+                    <div class="mi-main">
+                        <span class="subject">@m.Subject</span>
+                        <span class="snippet">@snippet</span>
+                    </div>
+                    <span class="time" title="@m.SendDate.ToString("d MMMM yyyy, dddd HH:mm", Tr)">@ShortTime(m.SendDate)</span>
+                    <form asp-controller="Message" asp-action="TrashOwn" method="post" class="d-inline ms-2">
+                        <input type="hidden" name="id" value="@m.MessageId" />
+                        <button type="submit" class="tool-btn" title="Çöpe at"><i class="bi bi-trash3"></i></button>
+                    </form>
+                </article>
+            }
+
+            <div class="empty-list" id="emptySent" @(messages.Any() ? "hidden" : null)>
+                <div class="ic"><i class="bi bi-send"></i></div>
+                <h6>Gönderilmiş mesajınız yok</h6>
+                <div>Gönderdiğiniz mesajlar burada listelenecek.</div>
+            </div>
+
+            <div class="empty-list" id="noResults" hidden>
+                <div class="ic"><i class="bi bi-search-heart"></i></div>
+                <h6>Sonuç bulunamadı</h6>
+                <div>Arama kriterini değiştirmeyi deneyin.</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (() => {
+            const { $, $$ } = window.Mailora;
+            const items = $$('.msg-item');
+
+            // Satıra tıklayınca / Enter ile detay aç
+            items.forEach(el => {
+                el.addEventListener('click', e => { if (!e.target.closest('form')) location.href = el.dataset.href; });
+                el.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.target.closest('form')) location.href = el.dataset.href; });
+            });
+
+            // Anlık arama (sayfadaki kutu + navbar araması)
+            function filter(q) {
+                q = (q || '').toLocaleLowerCase('tr-TR').trim();
+                let shown = 0;
+                items.forEach(el => {
+                    const ok = !q || el.dataset.search.includes(q);
+                    el.hidden = !ok;
+                    if (ok) shown++;
+                });
+                $('#noResults').hidden = !(items.length > 0 && shown === 0);
+            }
+            $('#listSearch').addEventListener('input', e => filter(e.target.value));
+            window.Mailora.onSearch = q => { $('#listSearch').value = q; filter(q); };
+        })();
+    </script>
+}

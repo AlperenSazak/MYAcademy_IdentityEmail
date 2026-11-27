@@ -1,0 +1,56 @@
+﻿@model SidebarViewModel
+
+@{
+    var dots = new[] { "#8B7FD6", "#5CC09A", "#EBA27A", "#5B9BE6", "#E07597", "#E3B341", "#5FB5C9", "#A78BDA", "#7DC77D", "#8A93A6" };
+    var inboxUrl = Url.Action("Inbox", "Message");
+    var sentUrl = Url.Action("Sendbox", "Message");
+    var composeUrl = Url.Action("CreateMessage", "Message");
+}
+
+<aside class="app-sidebar" id="appSidebar" aria-label="Ana menü">
+    <a class="brand" data-page="inbox" href="@inboxUrl">
+        <div class="brand-logo"><i class="bi bi-envelope-paper-heart-fill"></i></div>
+        <div class="brand-name">Mail<span>ora</span></div>
+    </a>
+
+    <button class="btn-compose" data-page="compose" type="button" data-tip="Yeni Mesaj" onclick="location.href='@composeUrl'">
+        <i class="bi bi-pencil-square"></i> <span class="lbl">Yeni Mesaj</span>
+    </button>
+
+    <div class="nav-section-title">Menü</div>
+    <ul class="side-nav">
+        <li><a class="side-link" data-page="dashboard" href="/Dashboard" data-tip="Dashboard"><i class="bi bi-grid-1x2"></i> <span class="lbl">Dashboard</span></a></li>
+        <li><a class="side-link" data-page="inbox" href="@inboxUrl" data-tip="Gelen Kutusu"><i class="bi bi-inbox"></i> <span class="lbl">Gelen Kutusu</span> <span class="side-badge" id="badgeInbox">@(Model.UnreadCount > 0 ? Model.UnreadCount.ToString() : "")</span></a></li>
+        <li><a class="side-link" data-page="sent" href="@sentUrl" data-tip="Gönderilenler"><i class="bi bi-send"></i> <span class="lbl">Gönderilenler</span></a></li>
+        <li><a class="side-link" data-page="drafts" href="/Message/Drafts" data-tip="Taslaklar"><i class="bi bi-file-earmark-text"></i> <span class="lbl">Taslaklar</span> <span class="side-badge muted" id="badgeDrafts">@(Model.DraftCount > 0 ? Model.DraftCount.ToString() : "")</span></a></li>
+        <li><a class="side-link" data-page="starred" href="/Message/Starred" data-tip="Yıldızlı Mesajlar"><i class="bi bi-star"></i> <span class="lbl">Yıldızlı Mesajlar</span> <span class="side-badge muted" id="badgeStarred">@(Model.StarredCount > 0 ? Model.StarredCount.ToString() : "")</span></a></li>
+        <li><a class="side-link" data-page="trash" href="/Message/Trash" data-tip="Çöp Kutusu"><i class="bi bi-trash3"></i> <span class="lbl">Çöp Kutusu</span> <span class="side-badge muted" id="badgeTrash">@(Model.TrashCount > 0 ? Model.TrashCount.ToString() : "")</span></a></li>
+    </ul>
+
+    <div class="nav-section-title">Hesap</div>
+    <ul class="side-nav">
+        <li><a class="side-link" data-page="profile" href="/Profile" data-tip="Profilim"><i class="bi bi-person-circle"></i> <span class="lbl">Profilim</span></a></li>
+        <li><a class="side-link" data-page="settings" href="/Profile/Settings" data-tip="Ayarlar"><i class="bi bi-gear"></i> <span class="lbl">Ayarlar</span></a></li>
+    </ul>
+
+    <div class="nav-section-title">Kategoriler</div>
+    <ul class="side-labels">
+        @for (var i = 0; i < Model.Categories.Count; i++)
+        {
+            var c = Model.Categories[i];
+            <li><a href="#" data-label="@c.CategoryName" data-tip="@c.CategoryName"><span class="dot" style="background:@dots[i % dots.Length]"></span> <span class="lbl">@c.CategoryName</span></a></li>
+        }
+    </ul>
+
+    <div class="storage-card" data-tip="Depolama · 9,3 / 15 GB">
+        <div class="top">
+            <div class="ic"><i class="bi bi-cloud"></i></div>
+            <div>
+                <div class="t1">Depolama</div>
+                <div class="t2">9,3 GB / 15 GB kullanıldı</div>
+            </div>
+        </div>
+        <div class="storage-bar"><span></span></div>
+    </div>
+</aside>
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>

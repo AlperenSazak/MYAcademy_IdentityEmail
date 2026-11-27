@@ -1,0 +1,80 @@
+﻿@model List<MYAcademy_IdentityEmail.Entities.Message>
+@using System.Globalization
+@using System.Net
+@using System.Text.RegularExpressions
+@{
+    ViewData["Title"] = "Çöp Kutusu";
+    ViewData["ActiveMenu"] = "trash";
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+    var tr = new CultureInfo("tr-TR");
+    var email = (string?)ViewBag.Email ?? "";
+}
+@functions {
+    static string Snippet(string? html, int max = 140)
+    {
+        if (string.IsNullOrWhiteSpace(html)) return "";
+        var t = WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " "));
+        t = Regex.Replace(t, @"\s+", " ").Trim();
+        return t.Length > max ? t[..max].TrimEnd() + "…" : t;
+    }
+}
+
+<section class="inbox">
+    <div class="panel list-panel">
+        <div class="list-head">
+            <div class="list-title">
+                <div>
+                    <h1>Çöp Kutusu</h1>
+                    <div class="sub">@Model.Count mesaj</div>
+                </div>
+                @if (Model.Any())
+                {
+                    <form asp-controller="Message" asp-action="EmptyTrash" method="post"
+                          onsubmit="return confirm('Çöp kutusundaki tüm mesajlar kalıcı olarak silinsin mi?');">
+                        <button type="submit" class="btn-soft danger"><i class="bi bi-trash3"></i> Çöpü boşalt</button>
+                    </form>
+                }
+            </div>
+        </div>
+
+        <div class="msg-list">
+            @foreach (var m in Model)
+            {
+                var incoming = m.ReceiverEmail == email && !m.IsDraft;
+                var who = incoming ? "Kimden: " + m.SenderEmail
+                        : string.IsNullOrWhiteSpace(m.ReceiverEmail) ? "(Alıcı yok)" : "Kime: " + m.ReceiverEmail;
+                var kind = m.IsDraft ? "Taslak" : incoming ? "Gelen" : "Gönderilen";
+
+                <article class="msg-item">
+                    <div class="lead"></div>
+                    <span class="avatar av-rose"><i class="bi bi-trash3"></i></span>
+                    <div class="mi-sender"><span class="sender">@who</span></div>
+                    <div class="mi-main">
+                        <span class="subject">@(string.IsNullOrWhiteSpace(m.Subject) ? "(Konu yok)" : m.Subject)</span>
+                        <span class="snippet">[@kind] @Snippet(m.MessageDetail)</span>
+                    </div>
+                    <span class="time">@m.SendDate.ToString("d MMM HH:mm", tr)</span>
+
+                    <form asp-controller="Message" asp-action="Restore" method="post" class="d-inline ms-2">
+                        <input type="hidden" name="id" value="@m.MessageId" />
+                        <button type="submit" class="tool-btn" title="Geri al"><i class="bi bi-arrow-counterclockwise"></i></button>
+                    </form>
+                    <form asp-controller="Message" asp-action="DeleteForever" method="post" class="d-inline"
+                          onsubmit="return confirm('Bu mesaj kalıcı olarak silinsin mi?');">
+                        <input type="hidden" name="id" value="@m.MessageId" />
+                        <button type="submit" class="tool-btn" title="Kalıcı sil"><i class="bi bi-x-octagon"></i></button>
+                    </form>
+                </article>
+            }
+
+            @if (!Model.Any())
+            {
+                <div class="empty-list">
+                    <div class="ic"><i class="bi bi-trash3"></i></div>
+                    <h6>Çöp kutusu boş</h6>
+                    <div>Sildiğiniz mesajlar burada görünür.</div>
+                </div>
+            }
+        </div>
+    </div>
+</section>

@@ -1,0 +1,34 @@
+﻿@model ChangePasswordViewModel
+@{
+    ViewData["Title"] = "Ayarlar";
+    ViewData["ActiveMenu"] = "settings";
+    Layout = "~/Views/MessageLayout/Index.cshtml";
+}
+
+<section class="inbox">
+    <div class="panel" style="padding:28px;max-width:520px">
+        <h1 class="h4 mb-1">Ayarlar</h1>
+        <p class="text-secondary small mb-4">Şifreni değiştir.</p>
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+
+        <form asp-controller="Profile" asp-action="Settings" method="post" novalidate>
+            <div class="mb-3">
+                <label asp-for="CurrentPassword" class="form-label">Mevcut şifre</label>
+                <input asp-for="CurrentPassword" type="password" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="CurrentPassword" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="NewPassword" class="form-label">Yeni şifre</label>
+                <input asp-for="NewPassword" type="password" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="NewPassword" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="ConfirmPassword" class="form-label">Yeni şifre (tekrar)</label>
+                <input asp-for="ConfirmPassword" type="password" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+            </div>
+            <button type="submit" class="btn-send"><span class="lbl"><i class="bi bi-key"></i> Şifreyi değiştir</span></button>
+        </form>
+    </div>
+</section>
